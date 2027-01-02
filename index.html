@@ -41,7 +41,7 @@
 <div class="row" id="drills"><button>Chord changes</button><button>C7 only</button><button>F7 only</button><button>G7 only</button></div>
 <nav aria-label="Practice section"><button>All 12 bars</button><button>Bars 1–4</button><button>Bars 5–8</button><button>Bars 9–12</button></nav>
 <section class="deck">
-<div class="row"><button id="play">▶ Play</button><button id="stop">■ Stop</button><label>Speed <input type="range" id="speed" min="35" max="120" value="60"> <output id="bpm">60 BPM</output></label><label><input id="loop" type="checkbox">Loop</label><label><input id="lead" type="checkbox" checked><span id="track">Solo</span></label></div>
+<div class="row"><button id="play">▶ Play</button><button id="stop">■ Stop</button><label>Speed <input type="range" id="speed" min="35" max="120" value="60"> <output id="bpm">60 BPM</output></label><label><input id="loop" type="checkbox">Loop</label><label><input id="lead" type="checkbox" checked><span id="track">Solo</span></label><label id="soloMix" hidden><input id="soloBacking" type="checkbox" checked>Solo</label></div>
 <div class="row"><div id="dots"><i></i><i></i><i></i><i></i></div><span id="status">Ready</span></div>
 </section>
 <section id="guide" aria-label="Guitar fingering">
@@ -50,7 +50,7 @@
 </section>
 <div id="score" tabindex="0" role="slider" aria-label="Practice beat" aria-describedby="keys" aria-valuemin="1" aria-valuemax="48" aria-valuenow="1"></div>
 <p id="keys"><b>Keyboard</b> &nbsp; Tab to the score. Use ← and → to select a beat, then Enter to play. Space pauses or resumes.</p>
-<div id="chordHelp"><p><b>Fingers on the neck</b> &nbsp; 1 index · 2 middle · 3 ring. The TAB below shows fret numbers. Strum only D, G and B together, once per beat.</p><p>Pick a single chord to repeat it for four bars, or choose <b>Chord changes</b> to follow the blues. Turn off Chords to practice with bass and drums alone.</p></div><div id="soloHelp"><p><b>Choose four bars</b> to loop them automatically. Press Play for four clicks, then follow the gold stripe. Click any beat to start there. Turn off Solo to play the lead yourself.</p>
+<div id="chordHelp"><p><b>Fingers on the neck</b> &nbsp; 1 index · 2 middle · 3 ring. The TAB below shows fret numbers. Strum only D, G and B together, once per beat.</p><p>Pick a single chord to repeat it for four bars, or choose <b>Chord changes</b> to follow the blues. In Chord changes, leave <b>Solo</b> on to hear the melody. Switch off <b>Chords</b> to play the rhythm part yourself. Switch both off for bass and drums alone.</p></div><div id="soloHelp"><p><b>Choose four bars</b> to loop them automatically. Press Play for four clicks, then follow the gold stripe. Click any beat to start there. Turn off Solo to play the lead yourself.</p>
 <p><b>Reading the score</b> &nbsp; Filled notes last one beat, hollow notes last two. A rest means silence. The top TAB line is the thin e string. Use your index finger for 1, ring finger for 3, and play 0 open. Standard tuning, no capo.</p>
 </div></main>
 <script>
@@ -143,6 +143,7 @@ $('hint').textContent=nextBar===null?'Last bar':ch[nextBar]===c?'Stay on '+label
 neck.setAttribute('aria-label',labels[c]+', D G B frets '+shapes[c].join(', ')+', fingers middle ring index')
 }
 function choose(j){
+$('soloMix').hidden=!rhythm||j!==-1
 drill=j;ch.splice(0,12,...(j<0?form:Array(12).fill(j)))
 document.querySelectorAll('#drills button').forEach((el,k)=>el.setAttribute('aria-pressed',j===k-1))
 document.querySelector('nav').hidden=j>=0
@@ -216,8 +217,12 @@ let m=Math.floor(i/4),j=i%4,c=ch[m],v=notes[bars[m][j]];
 note(0,roots[c]+[0,4,7,4][j],.93,.125,true)
 tick(0,j%2?.08:.055)
 if(j%2)tick(2/3,.03)
-if(rhythm){if($('lead').checked)strum(0,c,.74,j%2?.17:.14)}else if(j%2===0)strum(0,c,.46,.042)
-if(!rhythm&&v&&$('lead').checked)note(0,v[2],bars[m][j+1]==='~'?1.92:.81,.36)
+const playSolo=rhythm ? drill===-1 && $('soloBacking').checked : $('lead').checked
+if(rhythm){
+  // Keep the beat audible beneath the melody without masking its attacks.
+  if($('lead').checked)strum(0,c,.74,(j%2?.17:.14)*(playSolo ? .52 : 1))
+}else if(j%2===0)strum(0,c,.46,.042)
+if(playSolo&&v)note(0,v[2],bars[m][j+1]==='~'?1.92:.81,rhythm ? .31 : .36)
 }
 let buffer=ctx.createBuffer(1,a.length,rate);buffer.copyToChannel(a,0);
 let src=ctx.createBufferSource();src.buffer=buffer;src.connect(bus);src.start(time)
